@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Accessible color palette builder and CSS/Tailwind/JSON token exporter with live preview and color-vision simulation.">
+  <title>CSS Token Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#workspace" id="skip-link">Saltar al editor</a>
+
+  <svg class="visually-hidden" aria-hidden="true">
+    <defs>
+      <filter id="cvd-protanopia">
+        <feColorMatrix type="matrix" values="0.567, 0.433, 0, 0, 0  0.558, 0.442, 0, 0, 0  0, 0.242, 0.758, 0, 0  0, 0, 0, 1, 0" />
+      </filter>
+      <filter id="cvd-deuteranopia">
+        <feColorMatrix type="matrix" values="0.625, 0.375, 0, 0, 0  0.700, 0.300, 0, 0, 0  0, 0.300, 0.700, 0, 0  0, 0, 0, 1, 0" />
+      </filter>
+      <filter id="cvd-tritanopia">
+        <feColorMatrix type="matrix" values="0.950, 0.050, 0, 0, 0  0, 0.433, 0.567, 0, 0  0, 0.475, 0.525, 0, 0  0, 0, 0, 1, 0" />
+      </filter>
+      <filter id="cvd-achromatopsia">
+        <feColorMatrix type="matrix" values="0.299, 0.587, 0.114, 0, 0  0.299, 0.587, 0.114, 0, 0  0.299, 0.587, 0.114, 0, 0  0, 0, 0, 1, 0" />
+      </filter>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-wrap">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="8" height="8" rx="2" />
+            <rect x="13" y="3" width="8" height="8" rx="2" />
+            <rect x="3" y="13" width="8" height="8" rx="2" />
+            <circle cx="17" cy="17" r="4" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">CSS Token Studio</h1>
+          <p class="brand-sub" id="brand-sub">Elige colores que se lean bien y copia el codigo listo para tu web</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="select-wrap">
+          <label class="select-label" for="preset-select" id="label-preset">Tema base</label>
+          <select id="preset-select" class="select-input"></select>
+        </div>
+
+        <div class="select-wrap">
+          <label class="select-label" for="vision-select" id="label-vision">Probar vista</label>
+          <select id="vision-select" class="select-input"></select>
+        </div>
+
+        <div class="lang-switch" role="group" aria-label="Idioma / Language">
+          <button type="button" class="lang-btn" id="lang-es" aria-pressed="true" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" id="lang-en" aria-pressed="false" data-lang="en">EN</button>
+        </div>
+
+        <button class="btn btn-secondary" type="button" id="reset-btn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span id="reset-label">Reiniciar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="workspace" class="container workspace-grid">
+    <aside class="module controls-module" aria-labelledby="controls-heading">
+      <div class="module-head">
+        <h2 id="controls-heading" class="module-title">1. Elige tus colores</h2>
+        <p class="module-desc" id="controls-desc">Toca cualquier cuadro de color para cambiarlo o pega un codigo #HEX.</p>
+      </div>
+
+      <div class="auto-theme-bar">
+        <button type="button" class="btn btn-secondary btn-compact" id="auto-light-btn">Auto claro desde principal</button>
+        <button type="button" class="btn btn-secondary btn-compact" id="auto-dark-btn">Auto oscuro desde principal</button>
+      </div>
+
+      <div id="token-controls" class="token-controls"></div>
+
+      <div class="scale-section">
+        <h3 class="sub-title" id="scale-title">Tonos del color principal (clic para copiar)</h3>
+        <div id="accent-scale" class="accent-scale" aria-label="Accent color scale"></div>
+        <p class="live-status" id="scale-status" role="status" aria-live="polite"></p>
+      </div>
+    </aside>
+
+    <div class="results-column">
+      <section class="module" aria-labelledby="preview-heading">
+        <div class="module-head module-head-row">
+          <div>
+            <h2 id="preview-heading" class="module-title">2. Asi se veria en tu pagina</h2>
+            <p class="module-desc" id="preview-desc">Ejemplo real con tarjeta, campo de texto, avisos y botones.</p>
+          </div>
+          <span class="summary-badge" id="overall-score">0 / 7 legibles</span>
+        </div>
+
+        <div class="preview-canvas" id="preview-canvas">
+          <div class="preview-card" id="preview-card">
+            <div class="preview-card-top">
+              <span class="preview-pill" id="preview-pill">Plan activo</span>
+              <span class="preview-meta" id="preview-meta">Vista previa</span>
+            </div>
+            <h3 class="preview-title" id="preview-title">Bienvenido a tu proyecto</h3>
+            <p class="preview-text" id="preview-text">
+              Si puedes leer este parrafo con comodidad sobre la tarjeta, tus colores principales funcionan bien juntos.
+            </p>
+
+            <div class="preview-field">
+              <label class="preview-field-label" id="preview-field-label" for="preview-demo-input">Tu correo de contacto</label>
+              <input id="preview-demo-input" class="preview-input" type="text" value="hola@tuproyecto.dev" readonly>
+            </div>
+
+            <div class="preview-alerts">
+              <span class="preview-alert-chip" id="preview-alert-success">Guardado</span>
+              <span class="preview-alert-chip" id="preview-alert-warning">Revisar dato</span>
+              <span class="preview-alert-chip" id="preview-alert-danger">Error de envio</span>
+            </div>
+
+            <div class="preview-actions">
+              <button type="button" class="preview-btn-primary" id="preview-btn-primary">Guardar cambios</button>
+              <button type="button" class="preview-btn-ghost" id="preview-btn-ghost">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="module" aria-labelledby="matrix-heading">
+        <div class="module-head">
+          <h2 id="matrix-heading" class="module-title">Comprobacion de lectura</h2>
+          <p class="module-desc" id="matrix-desc">Revisa si cada texto y borde tiene suficiente contraste para leerse sin esfuerzo.</p>
+        </div>
+        <div id="contrast-matrix" class="contrast-matrix"></div>
+      </section>
+
+      <section class="module" aria-labelledby="export-heading">
+        <div class="module-head module-head-row">
+          <div>
+            <h2 id="export-heading" class="module-title">3. Copia el codigo para tu web</h2>
+            <p class="module-desc" id="export-desc">Pega estas variables en tu archivo CSS o descargalo directo.</p>
+          </div>
+          <div class="export-actions">
+            <button type="button" class="btn btn-primary" id="copy-code-btn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span id="copy-label">Copiar codigo</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="download-code-btn">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4" />
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+              <span id="download-label">Descargar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Code format">
+          <button type="button" role="tab" class="tab-btn" id="tab-css" aria-selected="true" data-format="css">CSS normal</button>
+          <button type="button" role="tab" class="tab-btn" id="tab-tailwind" aria-selected="false" data-format="tailwind">Tailwind v4</button>
+          <button type="button" role="tab" class="tab-btn" id="tab-json" aria-selected="false" data-format="json">JSON</button>
+        </div>
+
+        <pre class="code-output"><code id="code-output"></code></pre>
+        <p class="live-status" id="export-status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="container site-footer">
+    <p id="footer-copy">CSS Token Studio — 12 paletas calibradas, comprobacion de lectura y exportacion abierta (MIT).</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
